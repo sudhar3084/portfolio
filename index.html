@@ -210,17 +210,15 @@ function initAudio() {
   if (actx) return;
   actx = new (window.AudioContext || window.webkitAudioContext)();
   
-  // Engine Sound (Low pitched rumble)
-  engineOsc = actx.createOscillator();
-  engineOsc.type = 'sawtooth';
-  engineOsc.frequency.value = 40; // Idle speed
-  
-  engineGain = actx.createGain();
-  engineGain.gain.value = 0.05; // Base volume
-  
-  engineOsc.connect(engineGain);
-  engineGain.connect(actx.destination);
-  engineOsc.start();
+  // Engine Sound disabled - uncomment below to enable
+  // engineOsc = actx.createOscillator();
+  // engineOsc.type = 'sawtooth';
+  // engineOsc.frequency.value = 40;
+  // engineGain = actx.createGain();
+  // engineGain.gain.value = 0.05;
+  // engineOsc.connect(engineGain);
+  // engineGain.connect(actx.destination);
+  // engineOsc.start();
 }
 
 function updateEngineSound(speed) {
