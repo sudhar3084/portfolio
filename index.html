@@ -23,6 +23,22 @@
     max-width: 90%;
   }
 
+  @media (max-width: 768px) {
+    #controls {
+      font-size: 0.65rem;
+      padding: 8px 12px;
+      bottom: 20px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    #controls {
+      font-size: 0.6rem;
+      padding: 6px 10px;
+      bottom: 15px;
+    }
+  }
+
   /* Mobile Touch Hints */
   #touch-hint {
     position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%);
@@ -35,6 +51,22 @@
     z-index: 15;
   }
   #touch-hint.show { display: block; }
+
+  @media (max-width: 768px) {
+    #touch-hint {
+      font-size: 0.65rem;
+      padding: 8px 12px;
+      bottom: 80px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    #touch-hint {
+      font-size: 0.6rem;
+      padding: 6px 10px;
+      bottom: 70px;
+    }
+  }
   
   #start-screen {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -84,6 +116,26 @@
     border: 3px solid #ff5e00; border-radius: 8px; background: #1a1a2e;
     box-shadow: 0 8px 20px rgba(0,0,0,0.3);
   }
+
+  @media (max-width: 768px) {
+    #minimap {
+      width: 120px !important;
+      height: 120px !important;
+      top: 10px;
+      right: 10px;
+      border: 2px solid #ff5e00;
+    }
+  }
+
+  @media (max-width: 480px) {
+    #minimap {
+      width: 90px !important;
+      height: 90px !important;
+      top: 8px;
+      right: 8px;
+      border: 2px solid #ff5e00;
+    }
+  }
 </style>
 </head>
 <body>
@@ -98,7 +150,7 @@
   <div id="controls">W A S D or ARROWS to drive</div>
   <div id="touch-hint">👆 Swipe to move • Tap zones to explore</div>
   
-  <canvas id="minimap" width="200" height="200"></canvas>
+  <canvas id="minimap"></canvas>
   
   <div id="info-panel">
     <button id="close-panel" onclick="closePanel()">✕</button>
@@ -753,6 +805,17 @@ function animate() {
 
   // ===================== MINIMAP RENDERING =====================
   const minimapCanvas = document.getElementById('minimap');
+  
+  // Set minimap size based on device
+  let minimapSize = 200;
+  if (window.innerWidth <= 480) {
+    minimapSize = 90;
+  } else if (window.innerWidth <= 768) {
+    minimapSize = 120;
+  }
+  minimapCanvas.width = minimapSize;
+  minimapCanvas.height = minimapSize;
+  
   const minimapCtx = minimapCanvas.getContext('2d');
   const mapWidth = minimapCanvas.width;
   const mapHeight = minimapCanvas.height;
