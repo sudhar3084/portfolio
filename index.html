@@ -178,6 +178,79 @@
       border: 2px solid #ff5e00;
     }
   }
+
+  /* Mobile Driving Controls */
+  #mobile-controls {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 120px;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 20;
+    pointer-events: auto;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+
+  #mobile-controls.show { display: flex; justify-content: space-between; align-items: center; }
+
+  .control-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .steering-btn, .pedal-btn {
+    width: 50px;
+    height: 50px;
+    border: 2px solid #ff5e00;
+    background: rgba(255, 94, 0, 0.3);
+    color: white;
+    font-size: 1.5rem;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.1s;
+  }
+
+  .steering-btn:active, .pedal-btn:active {
+    background: rgba(255, 94, 0, 0.8);
+    transform: scale(0.95);
+  }
+
+  .pedal-btn {
+    width: 60px;
+    height: 50px;
+    font-size: 1.2rem;
+  }
+
+  #accelerator {
+    background: rgba(0, 200, 0, 0.3);
+    border-color: #00ff00;
+  }
+
+  #accelerator:active {
+    background: rgba(0, 200, 0, 0.8);
+  }
+
+  #brake {
+    background: rgba(200, 0, 0, 0.3);
+    border-color: #ff0000;
+  }
+
+  #brake:active {
+    background: rgba(200, 0, 0, 0.8);
+  }
+
+  .pedal-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
 </style>
 </head>
 <body>
@@ -193,6 +266,18 @@
   <div id="touch-hint">👆 Swipe to move • Tap zones to explore</div>
   
   <canvas id="minimap"></canvas>
+  
+  <!-- Mobile Driving Game Controls -->
+  <div id="mobile-controls">
+    <div class="control-group">
+      <button class="steering-btn" id="left-btn">⬅️</button>
+      <button class="steering-btn" id="right-btn">➡️</button>
+    </div>
+    <div class="pedal-group">
+      <button class="pedal-btn" id="accelerator">⬆️ GAS</button>
+      <button class="pedal-btn" id="brake">🛑 BRAKE</button>
+    </div>
+  </div>
   
   <div id="info-panel">
     <button id="close-panel" onclick="closePanel()">✕</button>
@@ -251,6 +336,37 @@ document.addEventListener('touchend', () => {
   touchMovementX = 0;
   touchMovementY = 0;
 });
+
+// ===================== MOBILE DRIVING GAME CONTROLS =====================
+if (isMobile) {
+  const leftBtn = document.getElementById('left-btn');
+  const rightBtn = document.getElementById('right-btn');
+  const gasBtn = document.getElementById('accelerator');
+  const brakeBtn = document.getElementById('brake');
+
+  // Steering controls
+  leftBtn.addEventListener('touchstart', () => { keys.a = true; });
+  leftBtn.addEventListener('touchend', () => { keys.a = false; });
+  leftBtn.addEventListener('mousedown', () => { keys.a = true; });
+  leftBtn.addEventListener('mouseup', () => { keys.a = false; });
+
+  rightBtn.addEventListener('touchstart', () => { keys.d = true; });
+  rightBtn.addEventListener('touchend', () => { keys.d = false; });
+  rightBtn.addEventListener('mousedown', () => { keys.d = true; });
+  rightBtn.addEventListener('mouseup', () => { keys.d = false; });
+
+  // Accelerator (Forward)
+  gasBtn.addEventListener('touchstart', () => { keys.w = true; });
+  gasBtn.addEventListener('touchend', () => { keys.w = false; });
+  gasBtn.addEventListener('mousedown', () => { keys.w = true; });
+  gasBtn.addEventListener('mouseup', () => { keys.w = false; });
+
+  // Brake (Backward)
+  brakeBtn.addEventListener('touchstart', () => { keys.s = true; });
+  brakeBtn.addEventListener('touchend', () => { keys.s = false; });
+  brakeBtn.addEventListener('mousedown', () => { keys.s = true; });
+  brakeBtn.addEventListener('mouseup', () => { keys.s = false; });
+}
 
 // ===================== AUDIO ENGINE =====================
 let actx, engineOsc, engineGain;
@@ -713,8 +829,9 @@ let cameraZoom = 1; // Camera zoom multiplier
 
 // Show mobile controls
 if (isMobile) {
-  document.getElementById('controls').textContent = 'Swipe to move • Tap to explore';
+  document.getElementById('controls').textContent = 'Use driving controls below';
   document.getElementById('touch-hint').classList.add('show');
+  document.getElementById('mobile-controls').classList.add('show');
 }
 
 document.addEventListener('keydown', (e) => {
@@ -776,9 +893,6 @@ window.addEventListener('resize', () => {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
-  
-  // Update touch controls on mobile
-  if (isMobile) updateTouchControls();
   
   world.step(1/60, dt, 3);
 
