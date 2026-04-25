@@ -20,7 +20,21 @@
     font-size: 0.8rem; letter-spacing: 0.1em;
     box-shadow: 0 4px 15px rgba(0,0,0,0.1);
     text-transform: uppercase;
+    max-width: 90%;
   }
+
+  /* Mobile Touch Hints */
+  #touch-hint {
+    position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: rgba(255,255,255,0.9); color: #333;
+    padding: 12px 16px; border-radius: 12px; font-weight: bold;
+    font-size: 0.75rem; text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    display: none;
+    pointer-events: none;
+    z-index: 15;
+  }
+  #touch-hint.show { display: block; }
   
   #start-screen {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -49,7 +63,14 @@
     transition: right 0.4s cubic-bezier(0.25, 1, 0.5, 1);
     pointer-events: auto; max-height: 80vh; overflow-y: auto; color: #333;
   }
-  #info-panel.open { right: 20px; }
+  @media (max-width: 768px) {
+    #info-panel {
+      width: 90%; max-width: 100%; right: -120% !important;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    #info-panel.open { right: 5% !important; }
+  }
   #info-panel h2 { color: #ff5e00; margin-bottom: 10px; font-size: 1.5rem; }
   #info-panel h3 { color: #555; font-size: 0.9rem; margin-top: 15px; margin-bottom: 5px; }
   #info-panel p { font-size: 0.85rem; line-height: 1.6; color: #666; }
@@ -75,6 +96,7 @@
 
 <div id="ui-layer">
   <div id="controls">W A S D or ARROWS to drive</div>
+  <div id="touch-hint">👆 Swipe to move • Tap zones to explore</div>
   
   <canvas id="minimap" width="200" height="200"></canvas>
   
@@ -98,6 +120,36 @@ const portfolioData = {
   projects: `<h2>PROJECTS</h2><h3>AI MUSIC GENERATION</h3><p>AI-driven music composition using GANs via TensorFlow.</p><h3>TEXT-TO-IMAGE MODEL</h3><p>Generative AI system using diffusion models.</p>`,
   contact: `<h2>CONTACT & LINKS</h2><p>📧 rsudharshan2004@gmail.com</p><p>📱 +91 7358498414</p><p>📍 Chennai, Tamil Nadu</p><p><a href="https://github.com/sudhar3084" target="_blank">GitHub</a> | <a href="https://linkedin.com/in/sudhar-sh84a153306" target="_blank">LinkedIn</a></p>`
 };
+
+// ===================== MOBILE DETECTION =====================
+const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+const isTablet = /iPad|Android/.test(navigator.userAgent);
+const devicePixelRatio = Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2);
+
+console.log(`Device: ${isMobile ? 'MOBILE' : 'DESKTOP'} | Screen: ${window.innerWidth}x${window.innerHeight}`);
+
+// ===================== TOUCH CONTROLS =====================
+let touchStartX = 0, touchStartY = 0;
+let touchMovementX = 0, touchMovementY = 0;
+
+document.addEventListener('touchstart', (e) => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+});
+
+document.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  const touchX = e.touches[0].clientX;
+  const touchY = e.touches[0].clientY;
+  
+  touchMovementX = (touchX - touchStartX) * 0.015;
+  touchMovementY = (touchY - touchStartY) * 0.015;
+}, { passive: false });
+
+document.addEventListener('touchend', () => {
+  touchMovementX = 0;
+  touchMovementY = 0;
+});
 
 // ===================== AUDIO ENGINE =====================
 let actx, engineOsc, engineGain;
@@ -138,16 +190,17 @@ const canvas = document.getElementById('c');
 const w = window.innerWidth, h = window.innerHeight;
 
 // Renderer (Pastel Sunset aesthetic)
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
 renderer.setSize(w, h);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(devicePixelRatio);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = isMobile ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
 renderer.setClearColor(0xff8866);
 
 const scene = new THREE.Scene();
-// Fog to blend horizon
-scene.fog = new THREE.Fog(0xff8866, 30, 80);
+// Fog to blend horizon (optimized for mobile)
+const fogFar = isMobile ? 50 : 80;
+scene.fog = new THREE.Fog(0xff8866, 30, fogFar);
 
 // Camera (Isometric projection feel)
 const camera = new THREE.PerspectiveCamera(45, w/h, 1, 200);
@@ -160,7 +213,7 @@ scene.add(ambientLight);
 const dirLight = new THREE.DirectionalLight(0xffeedd, 1.0); 
 dirLight.position.set(30, 50, -30);
 dirLight.castShadow = true;
-dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); // Lower res for mobile
 dirLight.shadow.camera.near = 1;
 dirLight.shadow.camera.far = 150;
 dirLight.shadow.camera.left = -50;
@@ -173,7 +226,7 @@ scene.add(dirLight);
 const world = new CANNON.World();
 world.gravity.set(0, -9.82, 0);
 world.broadphase = new CANNON.SAPBroadphase(world);
-world.solver.iterations = 10;
+world.solver.iterations = isMobile ? 5 : 10; // Reduce for mobile
 
 const groundMaterial = new CANNON.Material("groundMaterial");
 const wheelMaterial = new CANNON.Material("wheelMaterial");
@@ -290,8 +343,9 @@ createWaterFeatures();
 
 function spawnNature() {
   const treeColors = [0xff6b84, 0xd45831, 0xffbc42, 0x66dd66, 0x88ff88]; // Pink, Orange, Yellow, Green autumn leaves
+  const treeCount = isMobile ? 60 : 120; // Reduce for mobile
   
-  for(let i=0; i<120; i++) {
+  for(let i=0; i<treeCount; i++) {
     const x = (Math.random()-0.5) * (ISLAND_SIZE - 10);
     const z = (Math.random()-0.5) * (ISLAND_SIZE - 10);
     
@@ -373,7 +427,7 @@ spawnNature();
 
 // Weather Particle System (Rain / Thunder vibe)
 const rainGeo = new THREE.BufferGeometry();
-const rainCount = 1500;
+const rainCount = isMobile ? 500 : 1500; // Reduced for mobile
 const rainPos = new Float32Array(rainCount * 3);
 for(let i=0;i<rainCount;i++) {
   rainPos[i*3] = (Math.random()-0.5)*150;
@@ -526,7 +580,7 @@ zones.forEach(zone => {
 });
 
 // Random movable toys (Voxel blocks)
-for(let i=0; i<20; i++) {
+for(let i=0; i<(isMobile ? 10 : 20); i++) {
   const x = (Math.random()-0.5)*80;
   const z = (Math.random()-0.5)*80;
   if(Math.abs(x) < 15 && Math.abs(z) < 15) continue; 
@@ -558,6 +612,12 @@ window.closePanel = function() { document.getElementById('info-panel').classList
 const keys = { w: false, a: false, s: false, d: false };
 let cameraZoom = 1; // Camera zoom multiplier
 
+// Show mobile controls
+if (isMobile) {
+  document.getElementById('controls').textContent = 'Swipe to move • Tap to explore';
+  document.getElementById('touch-hint').classList.add('show');
+}
+
 document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if(k==='w' || e.code==='ArrowUp') keys.w = true;
@@ -573,8 +633,26 @@ document.addEventListener('keyup', (e) => {
   if(k==='d' || e.code==='ArrowRight') keys.d = false;
 });
 
+// Mobile swipe-to-drive (convert touch movements to keys)
+function updateTouchControls() {
+  if (Math.abs(touchMovementY) > 0.1) {
+    keys.w = touchMovementY < 0; // Swipe up = forward
+    keys.s = touchMovementY > 0; // Swipe down = backward
+  } else {
+    keys.w = keys.s = false;
+  }
+  
+  if (Math.abs(touchMovementX) > 0.1) {
+    keys.a = touchMovementX < 0; // Swipe left = turn left
+    keys.d = touchMovementX > 0; // Swipe right = turn right
+  } else {
+    keys.a = keys.d = false;
+  }
+}
+
 // Trackpad/Mouse Wheel Scroll - Camera Zoom & View Rotation
 document.addEventListener('wheel', (e) => {
+  if (isMobile) return; // Skip on mobile
   e.preventDefault();
   
   const scrollDelta = e.deltaY > 0 ? 1 : -1;
@@ -588,9 +666,20 @@ document.addEventListener('wheel', (e) => {
 // ===================== RENDER LOOP =====================
 const clock = new THREE.Clock();
 
+// Handle window resize
+window.addEventListener('resize', () => {
+  const newW = window.innerWidth, newH = window.innerHeight;
+  camera.aspect = newW / newH;
+  camera.updateProjectionMatrix();
+  renderer.setSize(newW, newH);
+});
+
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
+  
+  // Update touch controls on mobile
+  if (isMobile) updateTouchControls();
   
   world.step(1/60, dt, 3);
 
